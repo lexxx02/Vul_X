@@ -2,7 +2,7 @@
   "name": "vulx-extension",
   "displayName": "VulX Security Analyzer",
   "description": "Extensión de VS Code para detección inteligente y contextual de vulnerabilidades en código",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "vulx-team",
   "icon": "media/icon.png",
   "engines": {
@@ -61,6 +61,11 @@
         "command": "vulx.openDashboard",
         "title": "VulX: Abrir Live Security Dashboard",
         "icon": "$(graph)"
+      },
+      {
+        "command": "vulx.generateReport",
+        "title": "VulX: Generar reporte de auditoría HTML",
+        "icon": "$(file-code)"
       }
     ],
     "keybindings": [
@@ -85,6 +90,12 @@
         "command": "vulx.previewDiff",
         "key": "ctrl+alt+d",
         "mac": "cmd+alt+d",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "vulx.generateReport",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
         "when": "editorTextFocus"
       }
     ],
@@ -116,6 +127,11 @@
         {
           "command": "vulx.openDashboard",
           "group": "vulx_group@6"
+        },
+        {
+          "command": "vulx.generateReport",
+          "group": "vulx_group@7",
+          "when": "resourceLangId =~ /javascript|typescript|javascriptreact|typescriptreact/"
         }
       ],
       "editor/title": [
@@ -127,6 +143,11 @@
         {
           "command": "vulx.openDashboard",
           "group": "navigation"
+        },
+        {
+          "command": "vulx.generateReport",
+          "group": "navigation",
+          "when": "resourceLangId =~ /javascript|typescript|javascriptreact|typescriptreact/"
         }
       ]
     },
