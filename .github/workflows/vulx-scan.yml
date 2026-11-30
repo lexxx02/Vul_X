@@ -1,0 +1,48 @@
+name: VulX Security Scan
+
+on:
+  push:
+    branches: [ main, develop, roland ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  security-scan:
+    name: Static Security Analysis (SAST)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar VulX Security Scan (SARIF para Code Scanning)
+        run: npx tsx src/cli.ts scan ./src --format sarif --output results.sarif --fail-on high
+        continue-on-error: false
+
+      - name: Subir resultados a GitHub Code Scanning
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: results.sarif
+          category: vulx-sast
+
+      - name: Generar reporte HTML ejecutivo
+        if: always()
+        run: npx tsx src/cli.ts scan ./src --format html --output vulx-report.html --fail-on none
+
+      - name: Guardar reporte como artefacto de build
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vulx-security-report-${{ github.run_number }}
+          path: vulx-report.html
+          retention-days: 30

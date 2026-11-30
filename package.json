@@ -4,7 +4,11 @@
   "description": "",
   "type": "module",
   "main": "index.js",
+  "bin": {
+    "vulx": "./bin/vulx.js"
+  },
   "scripts": {
+    "scan": "tsx src/cli.ts scan",
     "dev": "tsx watch src/server.ts",
     "test": "tsx --test test/**/*.test.ts",
     "typecheck": "tsc --noEmit",
