@@ -1,4 +1,7 @@
 import * as vscode from 'vscode';
+import * as path from 'path';
+import * as fs from 'fs';
+import * as os from 'os';
 import {
   VulxCodeActionProvider,
   type VulnerabilityResponse,
@@ -208,6 +211,100 @@ export function activate(context: vscode.ExtensionContext) {
       `[${new Date().toLocaleTimeString()}] [Dashboard] Abriendo VulX Live Dashboard en: ${dashboardUri.toString()}`
     );
     vscode.env.openExternal(dashboardUri);
+  });
+
+  // 5c. Comando para generar reporte de auditoría HTML ejecutivo
+  const generateReportCmd = vscode.commands.registerCommand('vulx.generateReport', async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      vscode.window.showWarningMessage('VulX: Abre un archivo JavaScript o TypeScript para generar el reporte de auditoría.');
+      return;
+    }
+
+    const document = editor.document;
+    const code = document.getText();
+    const language = document.languageId.includes('typescript') ? 'typescript' : 'javascript';
+    const filePath = document.fileName;
+    const config = getVulxConfig();
+
+    outputChannel.appendLine(
+      `[${new Date().toLocaleTimeString()}] [Reporte] Generando reporte HTML ejecutivo para ${filePath}...`
+    );
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), VULX_FETCH_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(`${config.apiUrl}/report/html`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, language, filePath, includeRemediation: true, deepScan: config.deepScan }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errText = await response.text();
+        outputChannel.appendLine(`[${new Date().toLocaleTimeString()}] [Reporte Error HTTP ${response.status}] ${errText}`);
+        vscode.window.showErrorMessage(`VulX: Error al generar reporte (HTTP ${response.status}).`);
+        return;
+      }
+
+      const htmlContent = await response.text();
+
+      // Guardar el reporte HTML en un archivo temporal
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const reportFileName = `vulx-audit-report-${timestamp}.html`;
+
+      // Intentar guardar en la carpeta del proyecto; si no existe, usar directorio temporal del SO
+      const workspaceFolder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      const reportDir = workspaceFolder
+        ? path.join(workspaceFolder, '.vulx-reports')
+        : os.tmpdir();
+
+      if (!fs.existsSync(reportDir)) {
+        fs.mkdirSync(reportDir, { recursive: true });
+      }
+
+      const reportPath = path.join(reportDir, reportFileName);
+      fs.writeFileSync(reportPath, htmlContent, 'utf-8');
+
+      outputChannel.appendLine(
+        `[${new Date().toLocaleTimeString()}] [Reporte] Reporte guardado en: ${reportPath}`
+      );
+
+      // Abrir el reporte en el navegador por defecto
+      const reportUri = vscode.Uri.file(reportPath);
+      await vscode.env.openExternal(reportUri);
+
+      vscode.window.showInformationMessage(
+        `VulX: Reporte de auditoría generado exitosamente.`,
+        'Abrir ubicación'
+      ).then((selection) => {
+        if (selection === 'Abrir ubicación') {
+          vscode.commands.executeCommand('revealFileInOS', reportUri);
+        }
+      });
+    } catch (err) {
+      clearTimeout(timeoutId);
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+
+      outputChannel.appendLine(
+        `[${new Date().toLocaleTimeString()}] [Reporte Error ${isTimeout ? 'Timeout' : 'Conexión'}] ${errorMsg}`
+      );
+
+      if (isTimeout) {
+        vscode.window.showErrorMessage(
+          `VulX: La generación del reporte excedió el tiempo límite de ${VULX_FETCH_TIMEOUT_MS / 1000}s.`
+        );
+      } else {
+        vscode.window.showErrorMessage(
+          `VulX: No se pudo conectar con el servidor para generar el reporte. Asegúrate de ejecutar "npm run dev".`
+        );
+      }
+    }
   });
 
   // 6. Ciclo de vida: Listener de guardado de documentos (Trigger al guardar archivo - onSave)
@@ -444,6 +541,7 @@ export function activate(context: vscode.ExtensionContext) {
     analyzeCurrentFileCmd,
     clearDiagnosticsCmd,
     openDashboardCmd,
+    generateReportCmd,
     applyFixCmd,
     previewDiffCmd,
     diffRegistration,
@@ -612,19 +710,25 @@ async function analyzeDocument(
       if (vulnerabilities.length > 0) {
         vscode.window.showWarningMessage(
           `VulX detectó ${vulnerabilities.length} vulnerabilidad(es) de seguridad [${triggerSource}]. Revisa el panel de Problemas (Ctrl+Shift+M).`,
-          'Abrir Dashboard'
+          'Abrir Dashboard',
+          'Generar Reporte HTML'
         ).then((selection) => {
           if (selection === 'Abrir Dashboard') {
             vscode.commands.executeCommand('vulx.openDashboard');
+          } else if (selection === 'Generar Reporte HTML') {
+            vscode.commands.executeCommand('vulx.generateReport');
           }
         });
       } else if (triggerSource === 'onDemand') {
         vscode.window.showInformationMessage(
           'VulX: No se detectaron vulnerabilidades en el archivo analizado.',
-          'Abrir Dashboard'
+          'Abrir Dashboard',
+          'Generar Reporte HTML'
         ).then((selection) => {
           if (selection === 'Abrir Dashboard') {
             vscode.commands.executeCommand('vulx.openDashboard');
+          } else if (selection === 'Generar Reporte HTML') {
+            vscode.commands.executeCommand('vulx.generateReport');
           }
         });
       }
