@@ -5,6 +5,7 @@ import { SQLiRule } from './definitions/SQLiRule.js';
 import { SecretRule } from './definitions/SecretRule.js';
 import { CommandInjectionRule } from './definitions/CommandInjectionRule.js';
 import { PathTraversalRule } from './definitions/PathTraversalRule.js';
+import { NoSqlInjectionRule } from './definitions/NoSqlInjectionRule.js';
 
 export { SecurityRule } from './SecurityRule.js';
 export type { Vulnerability, AnalysisContext, Remediation, ReplacementRange } from './SecurityRule.js';
@@ -17,6 +18,7 @@ export { SQLiRule } from './definitions/SQLiRule.js';
 export { SecretRule } from './definitions/SecretRule.js';
 export { CommandInjectionRule } from './definitions/CommandInjectionRule.js';
 export { PathTraversalRule } from './definitions/PathTraversalRule.js';
+export { NoSqlInjectionRule } from './definitions/NoSqlInjectionRule.js';
 
 /**
  * Crea e inicializa una instancia de RuleEngine con todas las reglas por defecto registradas:
@@ -26,6 +28,7 @@ export { PathTraversalRule } from './definitions/PathTraversalRule.js';
  * - SecretRule (Secretos Hardcodeados - VULX-03)
  * - CommandInjectionRule (Inyección de Comandos del SO - VULX-04 / CWE-78)
  * - PathTraversalRule (Recorrido de Rutas Arbitrario - VULX-05 / CWE-22)
+ * - NoSqlInjectionRule (Inyección NoSQL en MongoDB / Mongoose - VULX-06 / CWE-943)
  */
 export function createDefaultRuleEngine(): RuleEngine {
   const engine = new RuleEngine();
@@ -36,6 +39,7 @@ export function createDefaultRuleEngine(): RuleEngine {
     new SecretRule(),
     new CommandInjectionRule(),
     new PathTraversalRule(),
+    new NoSqlInjectionRule(),
   ]);
   return engine;
 }

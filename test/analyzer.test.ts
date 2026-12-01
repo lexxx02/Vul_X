@@ -370,7 +370,7 @@ describe('Analyzer — Rendimiento RNF01', () => {
 describe('Analyzer — Regresion del motor de reglas', () => {
   const analyzer = createTestAnalyzer();
 
-  it('las 6 reglas deterministas estan registradas', () => {
+  it('las 7 reglas deterministas estan registradas', () => {
     const rules = analyzer.getRuleEngine().getRegisteredRules();
     const ruleIds = rules.map((r) => r.id);
 
@@ -380,7 +380,8 @@ describe('Analyzer — Regresion del motor de reglas', () => {
     assert.ok(ruleIds.includes('HARDCODED_SECRET'), 'Falta SecretRule');
     assert.ok(ruleIds.includes('COMMAND_INJECTION'), 'Falta CommandInjectionRule');
     assert.ok(ruleIds.includes('PATH_TRAVERSAL'), 'Falta PathTraversalRule');
-    assert.equal(rules.length, 6, 'Deben estar registradas exactamente 6 reglas');
+    assert.ok(ruleIds.includes('NOSQL_INJECTION'), 'Falta NoSqlInjectionRule');
+    assert.equal(rules.length, 7, 'Deben estar registradas exactamente 7 reglas');
   });
 
   it('severidades asignadas correctamente por regla', () => {
@@ -393,5 +394,6 @@ describe('Analyzer — Regresion del motor de reglas', () => {
     assert.equal(severityMap.get('DOM_XSS'), 'high');
     assert.equal(severityMap.get('HARDCODED_SECRET'), 'high');
     assert.equal(severityMap.get('PATH_TRAVERSAL'), 'high');
+    assert.equal(severityMap.get('NOSQL_INJECTION'), 'high');
   });
 });
