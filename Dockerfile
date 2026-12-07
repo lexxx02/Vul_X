@@ -17,7 +17,7 @@ COPY package*.json ./
 COPY tsconfig.json ./
 
 # Instalar TODAS las dependencias (incluyendo devDependencies para compilar)
-RUN npm ci
+RUN apk add --no-cache python3 make g++ && npm ci --legacy-peer-deps
 
 # Copiar el código fuente
 COPY src/       ./src/
@@ -35,8 +35,8 @@ FROM node:22-alpine AS runtime
 WORKDIR /app
 
 # Instalar solo dependencias de producción
-COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+COPY package*.json .npmrc ./
+RUN apk add --no-cache python3 make g++ && npm ci --omit=dev --legacy-peer-deps && npm cache clean --force
 
 # Copiar código fuente (tsx ejecuta TS directamente en runtime)
 COPY --from=builder /app/src      ./src
